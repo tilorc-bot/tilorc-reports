@@ -4,6 +4,8 @@
 
 The main dashboard covers 2,882 cases in all nine upstream assumptions test files. See the [method and raw data](sympy/95/full/) for the full comparison.
 
+[How SymPy answers an assumptions query](sympy/95/ARCHITECTURE.md) · [Interactive dependency graph](https://tilorc-bot.github.io/tilorc-reports/sympy/95/dependencies.html)
+
 ## Original subset
 
 The [original report](sympy/95/changed.html) measures the 61 assertion lines whose expected answers changed, with 84 executions across exponential representations. Each revision is checked against its own expected answers.
