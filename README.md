@@ -1,8 +1,12 @@
 # Benchmark reports
 
-[Open the interactive SymPy #95 report](https://tilorc-bot.github.io/tilorc-reports/sympy/95/) · [Original issue](https://github.com/tilorc-bot/sympy/issues/99) · [Sample CSV](sympy/95/samples.csv)
+[Open the interactive SymPy #95 report](https://tilorc-bot.github.io/tilorc-reports/sympy/95/) · [Original issue](https://github.com/tilorc-bot/sympy/issues/99) · [Full measurements](sympy/95/full/)
 
-The report measures the 61 assertion lines whose expected answers changed, with 84 executions across exponential representations. Each revision is checked against its own expected answers.
+The main dashboard covers 2,882 cases in all nine upstream assumptions test files. See the [method and raw data](sympy/95/full/) for the full comparison.
+
+## Original subset
+
+The [original report](sympy/95/changed.html) measures the 61 assertion lines whose expected answers changed, with 84 executions across exponential representations. Each revision is checked against its own expected answers.
 
 ## Reproduce the measurements
 
