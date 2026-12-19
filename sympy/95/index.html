@@ -14,6 +14,17 @@ label.inline{display:flex;align-items:center;gap:8px}.stats{display:block}.sumro
 .py-call{color:#105cab}.py-obj{color:#096855}.py-kw{color:#883799;font-weight:650}.py-literal{color:#a13b08;font-weight:650}.py-string{color:#17704a}.name code,.expand code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;line-height:1.5;text-align:left}.expand code{display:block;background:var(--paper);padding:12px;border-radius:6px;white-space:pre-wrap}
 @media(prefers-color-scheme:dark){.py-call{color:#95c5ff}.py-obj{color:#79e2ce}.py-kw{color:#e3affa}.py-literal{color:#ffc591}.py-string{color:#88dda8}}
 @media(max-width:760px){.line .flex{width:100%;min-width:0}.inline{min-width:0}.toolbar label{min-width:0}.toolbar select{width:100%}.toolbar .big{flex-basis:100%}.metric,.sumrow>*{min-width:0}.filters,.filters>*{min-width:0}nav{max-width:100%}.sumrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* The query name spans both cache states and stays neutral. */
+:root{--warm:#fff4df;--cold:#e9f3ff}
+@media(prefers-color-scheme:dark){:root{--warm:#352c20;--cold:#172f47}}
+.sumrow:first-child,.pair:first-child,.samples.warm{background-color:var(--warm)}
+.sumrow:nth-child(2),.pair:nth-child(2),.samples.cold{background-color:var(--cold)}
+.sumrow strong{background:transparent}
+.data td:not(:first-child){padding:0}
+.pair{padding:0 8px}
+.data td:last-child .pair{padding-right:16px}
+.data:hover .pair,.data.open .pair{box-shadow:inset 0 0 0 100px color-mix(in srgb,var(--ink) 5%,transparent)}
+.samples{padding:8px 12px 12px;margin-top:8px;border-radius:6px}
 </style></head>
 <body><main>
 <header><strong>SYMPY &nbsp; / &nbsp; PR #95</strong><div class="flex"><a href="https://github.com/tilorc-bot/sympy/issues/99">Issue #99</a><a href="changed.html">Original 61-line report</a><button id="download">Export CSV</button></div></header>
@@ -176,7 +187,7 @@ function openRow(tr,i){
  if(tr.classList.toggle('open')){
   let cols=['pareto0 master','pareto0 PR','pareto1 master','pareto1 PR']
   let link='https://github.com/sympy/sympy/blob/cbe4241ccf5f18d5e598ef3fd16f20a7a9219da7/sympy/assumptions/tests/'+r.file+'.py#L'+r.line
-  tr.insertAdjacentHTML('afterend','<tr><td class="expand" colspan="7"><a href="'+link+'">'+r.file+'.py · line '+r.line+'</a> &nbsp; Master '+esc(r.a)+' · PR '+esc(r.b)+'<p><code>'+python(r)+'</code></p>'+[12,16].map(idx=>'<p><b>'+(idx===12?'Warm':'Cold')+'</b></p>'+cols.map((n,k)=>'<p>'+n+' · '+r.raw[idx+k].map(fmt).join(' / ')+'</p>').join('')).join('')+'</td></tr>')
+  tr.insertAdjacentHTML('afterend','<tr><td class="expand" colspan="7"><a href="'+link+'">'+r.file+'.py · line '+r.line+'</a> &nbsp; Master '+esc(r.a)+' · PR '+esc(r.b)+'<p><code>'+python(r)+'</code></p>'+[12,16].map(idx=>'<div class="samples '+(idx===12?'warm':'cold')+'"><p><b>'+(idx===12?'Warm':'Cold')+'</b></p>'+cols.map((n,k)=>'<p>'+n+' · '+r.raw[idx+k].map(fmt).join(' / ')+'</p>').join('')+'</div>').join('')+'</td></tr>')
  }else tr.nextElementSibling.remove()
 }
 function go(i){
