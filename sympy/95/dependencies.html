@@ -4,6 +4,7 @@
 @media(max-width:760px){main{padding:14px}.grid{grid-template-columns:1fr}.stats{gap:6px}.stats>div{padding:9px;font-size:12px}.stats strong{font-size:18px}.stats small{display:none}article{padding:12px}nav{gap:14px;font-size:14px}#query{flex:auto;width:100%}.flow{gap:5px}.matrix td{min-width:24px}.matrix{font-size:10px}}
 main{max-width:1380px;padding:18px 28px}h1{font-size:30px;margin:15px 0 0}nav{margin:8px 0 14px}#board{border-radius:15px;background:white;border:1px solid #d3ddea;overflow:hidden}.toolbar{padding:10px 15px}.toolbar select{font:14px system-ui}#plot{background:radial-gradient(#dce4f0 .85px,transparent 1px) 0 0/17px 17px,#f9fbfe;border-block:1px solid #dae3f0;position:relative}#network{width:100%;height:clamp(410px,61vh,780px);display:block;cursor:grab;touch-action:none;user-select:none}#network g[data-e],.gn{cursor:pointer}#gtools{position:absolute;right:9px;bottom:7px;display:flex;gap:4px}#gtools button{padding:4px 10px}button:hover{background:#ecf3ff}#key,#context{font-size:14px}#context{padding:12px 16px;border-top:1px solid var(--line);max-height:300px;overflow:auto}#context details{margin:0}#board.wide{position:fixed;inset:0;z-index:9;border-radius:0;overflow:auto}#board.wide #network{height:calc(100dvh - 190px)}@media(max-width:760px){main{padding:10px}.toolbar,.toolbar .row,#key{gap:6px;padding:5px}.toolbar button,.toolbar select,#key{font-size:12px;padding:6px}nav{gap:12px;font-size:13px}h1{font-size:23px}#network{height:340px}#find{max-width:155px}.toolbar .row{max-width:100%}#board.wide #network{height:60dvh}}
 @media(max-width:640px){nav{gap:10px;font-size:12px}header{font-size:12px}h1{font-size:21px}#board .toolbar{gap:3px}#gtools button{font-size:12px}}
+.scope{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 16px;background:#edf3fe;font-size:13px;color:#415974}.scope b{font-family:monospace}#outside details{margin:0;padding:12px 16px;background:#fff7ea;color:#805016;max-height:320px;overflow:auto;font-size:14px}#outside .item code{display:inline}#outside .item div code{display:block}#network{height:clamp(520px,72vh,920px)}#find{max-width:260px}@media(max-width:640px){#find{max-width:145px}.scope{gap:2px}#network{height:65vh}}
 
 </style>
 <main><header><a href="./">← SymPy benchmarks</a><div class=row><a href="https://github.com/tilorc-bot/sympy/pull/95">Pull request #95 ↗</a><a id=download download="assumptions-95.json">Download JSON</a></div></header>
@@ -67,24 +68,25 @@ function detail(m){
  }).join('')
 }
 // The same union of modules determines positions in all three revisions.
-const groups=[
- ['Handler package',130,68,'handlers'],
- ['Other handlers',355,68,'handlers.calculus handlers.ntheory handlers.order handlers.sets'],
- ['Common handler',598,68,'handlers.common'],
- ['Matrix handler',130,221,'handlers.matrices'],
- ['Predicates',340,339,names.filter(n=>n.startsWith('predicates')).join(' ')],
- ['Core API',583,232,'__init__ ask assume refine wrapper'],
- ['Relations',822,68,'relation relation.binrel relation.equality'],
- ['SAT',1070,78,'satask lra_satask sathandlers reasoning_engine'],
- ['Logic',1050,266,'cnf facts ask_generated'],
- ['Rule sources',1040,499,'rules rules.compiler rules.matrices rules.numbers'],
- ['Search',558,414,'rules.search'],
- ['Reading',814,376,'rules.reading'],
- ['Dispatch',323,535,'rules.dispatch'],
- ['Rule tables',694,562,'rules.matrices_generated rules.numbers_generated']
-].map(([title,x,y,s])=>({title,x,y,items:s.split(' ')}))
-let isolate=false,rev=0,layout=0,expanded=new Set(),focusId='',calls=false,only=false,zoom=1,pan=[0,0],moved={},nodes,edges,internal,allPairs,cam,drag
-const groupIndex=m=>groups.findIndex(g=>g.items.includes(m)),gid=m=>expanded.has(groupIndex(m))?m:'@'+groupIndex(m)
+const pathOf=m=>(mods[1][m]||mods[0][m]).path.slice('sympy/assumptions/'.length)
+const fileLabel=m=>pathOf(m).split('/').pop()
+const directory=m=>pathOf(m).slice(0,-fileLabel(m).length)
+const fileLink=m=>'<a href="#module/'+m+'">'+pathOf(m)+'</a>'
+const groups=[...new Set(names.map(m=>directory(m)||pathOf(m)))].map(title=>({title,items:names.filter(m=>(directory(m)||pathOf(m))===title)}))
+const folders=groups.map((g,i)=>g.items.length>1?i:-1).filter(i=>i>=0)
+const positions={}
+function column(x,ys,keys){keys.split(' ').forEach((m,j)=>positions[m]=[x,ys[j]])}
+column(108,[50,162,274,386,498,610,722],'predicates predicates.common predicates.ntheory predicates.order predicates.sets predicates.matrices predicates.calculus')
+column(328,[50,162,274,386,498,610,722],'handlers handlers.common handlers.ntheory handlers.order handlers.sets handlers.matrices handlers.calculus')
+column(552,[50,178,356,555,722],'wrapper refine __init__ ask sathandlers')
+column(766,[50,165,305,445,583,722],'relation relation.equality relation.binrel assume ask_generated satask')
+column(978,[50,194,345,477,611,722],'rules rules.dispatch rules.search cnf lra_satask reasoning_engine')
+column(1200,[50,194,345,498,630,722],'rules.matrices_generated rules.numbers_generated rules.reading facts rules.compiler rules.numbers')
+positions['rules.matrices']=[978,850]
+positions['rules.numbers']=[1200,850]
+const compact={predicates:[108,380],handlers:[328,380],relation:[766,180],rules:[1090,240]}
+let isolate=false,rev=0,layout=0,expanded=new Set(innerWidth<640?[]:folders),focusId='',calls=false,only=false,zoom=1,pan=[0,0],moved={},nodes,edges,internal,allPairs,cam,drag
+const groupIndex=m=>groups.findIndex(g=>g.items.includes(m)),gid=m=>(!directory(m)||expanded.has(groupIndex(m)))?m:'@'+groupIndex(m)
 const color={add:'#008472',del:'#cc4229',kept:'#8292b0',in:'#ab5a12',out:'#3459ce'}
 function graph(){
  let wide=$('board')?.classList.contains('wide')
@@ -92,21 +94,22 @@ function graph(){
  <div class="row between toolbar">
  <div class="row">${switches(['Diff','Before','After'],rev,'revision')}${switches(['Imports','Calls'],+calls,'changeKind')}</div>
  <div class="row"><select aria-label="Graph layout" id="layout" onchange="layout=this.selectedIndex;resetGraph()"><option>Layered</option><option>Force-directed</option><option>Circular</option></select>
- <select aria-label="Find a module" id="find" onchange="findNode(this.value)"><option value="">Find module…</option>${names.map(m=>'<option>'+m+'</option>').join('')}</select></div></div>
+ <select aria-label="Find a file" id="find" onchange="findNode(this.value)"><option value="">Find file…</option>${names.map(m=>'<option value="'+m+'">'+pathOf(m)+'</option>').join('')}</select></div></div>
  ${calls?'<div class="row toolbar">'+switches(['ask','_ask_recursive'],api,'graphApi')+'<select id=query aria-label="Call example" onchange="q=+this.value;focusId=\'\';draw()">'+db[0].traces.map(([s,,v],i)=>i%2===api?'<option value="'+(i>>1)+'" '+((i>>1)===q?'selected':'')+'>'+esc(s)+' · '+v+' → '+db[1].traces[i][2]+'</option>':'').join('')+'</select></div>':''}
+ <div class="scope"><b>sympy/assumptions/</b><span>${calls?'Calls between files in this directory only':'Only internal imports are drawn · <a href="#" onclick="event.preventDefault();let panel=document.querySelector(&quot;#outside details&quot;);panel.open=true;panel.scrollIntoView({block:&quot;start&quot;})">Outside imports ↓</a>'}</span></div>
  <div id="plot"><svg id="network" role="group" aria-label="Directed module dependencies" xmlns="http://www.w3.org/2000/svg"></svg>
  <div id="gtools"><button title="Zoom out" onclick="scale(.8)">−</button><button title="Zoom in" onclick="scale(1.25)">+</button><button onclick="resetGraph()">Fit</button><button title="Toggle full screen" onclick="fullGraph()">Full screen</button></div></div>
  <div class="row between toolbar"><div class=row id=key></div><div class=row><button id=expand onclick="toggleAll()"></button><button onclick="saveSvg()">Save SVG ↓</button></div></div>
- <div id="context"></div></section>
- <p class=muted>${calls?'Arrows connect the nearest recorded caller to a callee in a different module for this warm query. Counts are recorded entries.':'Arrows point from importer to imported module, including local imports.'} Grouped lines combine module pairs with the same change status. Groups reflect responsibilities and can span folders. Select a node to see connections within its group. On focus, retained outgoing arrows turn blue and incoming arrows turn amber. Drag nodes or the background, or zoom with the controls.</p>`
+ <div id="context"></div><aside id="outside"></aside></section>
+ <p class=muted>${calls?'Arrows connect the nearest recorded caller to a callee in a different module for this warm query. Counts are recorded entries.':'Arrows point from importer to imported module, including local imports.'} Grouped lines combine file pairs with the same change status. Folders combine files from the same directory. Select one to inspect its internal connections. On focus, retained outgoing arrows turn blue and incoming arrows turn amber. Drag nodes or the background, or zoom with the controls.</p>`
  if(wide)fullGraph();$('layout').selectedIndex=layout;draw()
 }
 function revision(i){rev=i;only=false;graph()}
 function graphApi(i){api=i;graph()}
 function changeKind(i){calls=!!i;focusId='';only=false;zoom=1;pan=[0,0];moved={};graph()}
 function fullGraph(){$('board').classList.toggle('wide');$('gtools').lastElementChild.innerText=$('board').classList.contains('wide')?'Exit full screen':'Full screen';document.body.style.overflow=$('board').classList.contains('wide')?'hidden':''}
-function findNode(m){if(!m)return;if(rev===1&&!mods[0][m]||only||calls&&!allPairs.some(e=>(e.a===m||e.b===m)&&(!rev||e.n[rev-1]))){calls=false;only=false;rev=0;graph()}expanded.add(groupIndex(m));focusId=m;resetGraph()}
-function toggleAll(){expanded=expanded.size===groups.length?new Set():new Set(groups.map((_,i)=>i));focusId='';resetGraph()}
+function findNode(m){if(!m)return;if(rev===1&&!mods[0][m]||only||calls&&!allPairs.some(e=>(e.a===m||e.b===m)&&(!rev||e.n[rev-1]))){calls=false;only=false;rev=0;graph()}if(directory(m))expanded.add(groupIndex(m));focusId=m;resetGraph()}
+function toggleAll(){expanded=expanded.size===folders.length?new Set():new Set(folders);focusId='';resetGraph()}
 function flipGroup(i){if(expanded.has(i))expanded.delete(i);else expanded.add(i);focusId='';resetGraph()}
 function resetGraph(){zoom=1;pan=[0,0];moved={};draw()}
 function pairs(){
@@ -119,15 +122,15 @@ function pairs(){
 }
 function position(list,links){
  let n=list.length,large=n>19,portrait=innerWidth<640&&layout!==2&&!large
- cam=layout===2?[large?2220:1300,large?1480:870]:large?[1660,1060]:[1200,632]
- if(portrait)cam=[575,975]
+ cam=layout===2?[large?2220:1300,large?1480:870]:[1320,expanded.has(groupIndex('rules'))?924:788]
+ if(portrait)cam=[625,1015]
  let [w,h]=cam
  list.forEach((p,i)=>{
  let g=groups[p.i],a=i*2*Math.PI/n-Math.PI/2
- p.x=g.x*w/1200;p.y=g.y*h/632
- if(portrait){let [x,y]=[[92,55],[282,160],[465,55],[92,275],[460,270],[285,385],[478,500],[90,495],[96,655],[103,876],[290,597],[466,695],[284,770],[432,888]][p.i];p.x=x;p.y=y}
+ let key=p.items[0]
+ ;[p.x,p.y]=p.items.length>1?compact[key]:positions[key]
+ if(portrait){p.x=108+(i%3)*204;p.y=50+Math.floor(i/3)*155}
  if(layout===2){p.x=w/2+(w/2-117)*Math.cos(a);p.y=h/2+(h/2-43)*Math.sin(a)}
- else if(p.id[0]!=='@'){let j=g.items.indexOf(p.id);p.y+=68*(j-(g.items.length-1)/2);p.x+=(j%2-.5)*35}
  })
  for(let iter=0;iter<230;iter++){
  if(layout===1&&iter<170)for(let {a,b} of links){
@@ -149,8 +152,8 @@ function draw(){
  allPairs=pairs()
  let map=new Map(),links=new Map();internal=[]
  names.forEach(m=>{let id=gid(m),i=groupIndex(m),g=groups[i]
- if(!map.has(id)){let items=id.startsWith('@')?g.items:[m],title=items.length===1?items[0]:g.title
- map.set(id,{i,id,items,title,w:Math.max(138,title.length*8.5+32),visible:false,new:items.every(s=>!mods[0][s])})}})
+ if(!map.has(id)){let items=id.startsWith('@')?g.items:[m],title=items.length===1?fileLabel(items[0]):g.title
+ map.set(id,{i,id,items,title,w:Math.max(138,title.length*8.8+32),visible:false,new:items.every(s=>!mods[0][s])})}})
  nodes=[...map.values()]
  for(let e of allPairs){
  let a=map.get(gid(e.a)),b=map.get(gid(e.b))
@@ -166,10 +169,10 @@ function draw(){
  nodes=nodes.filter(p=>p.visible)
  edges=[...links.values()].map(e=>({...e,list:e.list.filter(include)})).filter(e=>e.list.length).sort((a,b)=>(a.k!=='kept')-(b.k!=='kept'))
  if(!nodes.some(p=>p.id===focusId)){focusId='';isolate=false}
- $('network').style.height=cam[0]===575?'min(150vw,68vh)':''
- $('expand').innerText=expanded.size===groups.length?'Group modules':'Expand all'
- $('key').innerHTML=rev?'<b>'+label[rev-1]+'</b> · '+visiblePairs.length+' module pairs':`<span style="color:#007663">━▶ Added</span><span style="color:#bb4229">┄▶ Removed</span><span style="color:#63728c">━▶ Retained</span><label><input type=checkbox ${only?'checked':''} onchange="only=this.checked;draw()"> Changes only</label>`
- $('network').innerHTML='<defs>'+Object.entries(color).map(([k,c])=>`<marker id="tip${k}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path fill="${c}" d="M0 0L10 5L0 10Z"/></marker>`).join('')+'</defs><g id="world">'+edges.map((e,i)=>`<g data-e="${i}"><path fill="none"/><path fill="none" stroke="transparent" stroke-width="13"><title>${e.list.map(x=>x.a+' → '+x.b).join('\n')}</title></path></g>`).join('')+nodes.map((p,i)=>`<g class="gn" tabindex="0" role="button" aria-label="${p.title}" data-i="${i}"><rect x="${-p.w/2}" y="-25" width="${p.w}" height="50" rx="10"/><text text-anchor="middle" y="-2" font-size="15" font-weight="650">${p.title}</text><text text-anchor="middle" y="15" font-size="12">${p.items.length>1?p.items.length+' modules · +':p.new&&!rev?'+ new module':'module'}</text><title>${p.items.join(', ')}</title></g>`).join('')+'</g>'
+ $('network').style.height=cam[0]===625?'min(150vw,68vh)':''
+ $('expand').innerText=expanded.size===folders.length?'Collapse folders':'Expand all'
+ $('key').innerHTML=rev?'<b>'+label[rev-1]+'</b> · '+visiblePairs.length+' file pairs':`<span style="color:#007663">━▶ Added</span><span style="color:#bb4229">┄▶ Removed</span><span style="color:#63728c">━▶ Retained</span><label><input type=checkbox ${only?'checked':''} onchange="only=this.checked;draw()"> Changes only</label>`
+ $('network').innerHTML='<defs>'+Object.entries(color).map(([k,c])=>`<marker id="tip${k}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path fill="${c}" d="M0 0L10 5L0 10Z"/></marker>`).join('')+'</defs><g id="world">'+edges.map((e,i)=>`<g data-e="${i}"><path fill="none"/><path fill="none" stroke="transparent" stroke-width="13"><title>${e.list.map(x=>pathOf(x.a)+' → '+pathOf(x.b)).join('\n')}</title></path></g>`).join('')+nodes.map((p,i)=>`<g class="gn" tabindex="0" role="button" aria-label="${p.items.length===1?pathOf(p.items[0]):p.title}" data-i="${i}"><rect x="${-p.w/2}" y="-25" width="${p.w}" height="50" rx="10"/><text text-anchor="middle" y="-2" font-size="${p.title.length>19?14:p.title.length>14?15:16}" font-weight="650">${p.title}</text><text text-anchor="middle" y="15" font-size="13">${p.items.length>1?p.items.length+' files · +':(directory(p.items[0])||'assumptions/')+(p.new&&!rev?' · new':'')}</text><title>${p.items.map(pathOf).join(', ')}</title></g>`).join('')+'</g>'
  setup();paint();context()
 }
 function paint(id=focusId){
@@ -179,10 +182,6 @@ function paint(id=focusId){
  let g=$('world').children[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1
  let bend=edges.some(e=>e.b===a&&e.a===b)?34:0
  if(edges.some(e=>e.a===a&&e.b===b&&e.k!==k))bend+=k==='kept'?-23:23
- if(!layout&&!expanded.size&&!calls&&cam[0]===1200){
- let key=a.i+'-'+b.i
- bend=({'0-2':-83,'3-0':-15,'5-1':10,'5-4':-25,'5-8':-10,'5-7':-60,'9-5':135,'11-6':-42,'13-5':62,'12-5':-48,'11-5':-33,'5-11':-33})[key]??bend
- }
  let cx,cy
  if(g.bend==null){
  let best=Infinity
@@ -214,12 +213,26 @@ function paint(id=focusId){
  g.setAttribute('fill',sel?'white':n?'#006555':'#203b65')
  })
 }
+function outside(p,arr){
+ let box=$('outside')
+ if(calls){box.innerHTML='';return}
+ let files=p?p.items:arr?[...new Set(arr.map(e=>e.a))]:names
+ let rows=[]
+ for(let m of files){
+ let targets=new Set(mods.flatMap(d=>Object.keys(d[m]?.imports||{})))
+ for(let t of targets){
+ if(names.includes(t)||rev&&!edge(rev-1,m,t)||only&&status(m,t)==='kept')continue
+ rows.push('<div class=item>'+fileLink(m)+' → <code>'+esc(t)+'</code> '+(rev?'':display(m,t))+pair(r=>(!rev||rev===r+1)&&edge(r,m,t)?'<div><small>'+label[r]+'</small>'+imports(r,m,t)+'</div>':'')+'</div>')
+ }}
+ box.innerHTML='<details><summary>Outside sympy/assumptions/ · '+rows.length+' import pairs'+(p?' from '+(p.items.length===1?pathOf(p.items[0]):p.title):arr?' from selected files':'')+'</summary><p>Other SymPy packages and Python standard library imports are listed separately and excluded from the graph.</p>'+rows.join('')+'</details>'
+}
 function context(arr){
  let p=nodes.find(n=>n.id===focusId)
- if(!p&&!arr){isolate=false;$('context').innerHTML=nodes.length?'<b>Select a node or arrow</b> to inspect its connections. Double-click a group to expand it.':'No changed connections for this example.';return}
+ outside(p,arr)
+ if(!p&&!arr){isolate=false;$('context').innerHTML=nodes.length?'<b>Select a node or arrow</b> to inspect its connections. Double-click a folder to expand it.':'No changed connections for this example.';return}
  let items=arr||allPairs.filter(e=>(rev?e.n[rev-1]:!only||e.k!=='kept')&&(gid(e.a)===p.id||gid(e.b)===p.id))
- $('context').innerHTML='<div class="row between"><div class=row><b>'+(p?p.title:'Connection')+'</b>'+(p?'<button onclick="isolate=!isolate;paint();context()">'+(isolate?'Show all':'Isolate')+'</button>'+(p.items.length===1?moduleLink(p.items[0]):'')+(groups[p.i].items.length>1?'<button onclick="flipGroup('+p.i+')">'+(expanded.has(p.i)?'Collapse group':'Expand group')+'</button>':''):'')+'</div><button onclick="focusId=\'\';paint();context()">Clear ×</button></div>'+(p&&p.items.length>1?p.items.map(moduleLink).join(' · '):'')+
- items.map(e=>'<div class=item>'+(p?'<small>'+(gid(e.a)===p.id?gid(e.b)===p.id?'Internal':'Outgoing':'Incoming')+' · </small>':'')+moduleLink(e.a)+' → '+moduleLink(e.b)+' '+(rev?'':display(e.a,e.b)&&!calls?display(e.a,e.b):calls?({add:'Added',del:'Removed',kept:''})[e.k]:'')+(calls?' · '+(rev?e.n[rev-1]:e.n.join(' → '))+' entries':'<details><summary>Source lines</summary>'+pair(r=>!rev||rev===r+1?imports(r,e.a,e.b)?label[r]+imports(r,e.a,e.b):'':'')+'</details>')+'</div>').join('')
+ $('context').innerHTML='<div class="row between"><div class=row><b>'+(p?p.title:'Connection')+'</b>'+(p?'<button onclick="isolate=!isolate;paint();context()">'+(isolate?'Show all':'Isolate')+'</button>'+(p.items.length===1?fileLink(p.items[0]):'')+(groups[p.i].items.length>1?'<button onclick="flipGroup('+p.i+')">'+(expanded.has(p.i)?'Collapse folder':'Expand folder')+'</button>':''):'')+'</div><button onclick="focusId=\'\';paint();context()">Clear ×</button></div>'+(p&&p.items.length>1?p.items.map(fileLink).join(' · '):'')+
+ items.map(e=>'<div class=item>'+(p?'<small>'+(gid(e.a)===p.id?gid(e.b)===p.id?'Internal':'Outgoing':'Incoming')+' · </small>':'')+fileLink(e.a)+' → '+fileLink(e.b)+' '+(rev?'':display(e.a,e.b)&&!calls?display(e.a,e.b):calls?({add:'Added',del:'Removed',kept:''})[e.k]:'')+(calls?' · '+(rev?e.n[rev-1]:e.n.join(' → '))+' entries':'<details><summary>Source lines</summary>'+pair(r=>!rev||rev===r+1?imports(r,e.a,e.b)?label[r]+imports(r,e.a,e.b):'':'')+'</details>')+'</div>').join('')
 }
 function scale(v){zoom=Math.min(5,Math.max(.55,zoom*v));paint()}
 function setup(){
