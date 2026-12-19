@@ -25,6 +25,24 @@ label.inline{display:flex;align-items:center;gap:8px}.stats{display:block}.sumro
 .data td:last-child .pair{padding-right:16px}
 .data:hover .pair,.data.open .pair{box-shadow:inset 0 0 0 100px color-mix(in srgb,var(--ink) 5%,transparent)}
 .samples{padding:8px 12px 12px;margin-top:8px;border-radius:6px}
+main[data-cache="warm"]{--active:#915000;--warm:#ffedc9;--cold:#f5f9ff}
+main[data-cache="cold"]{--active:#215da6;--warm:#fffaf1;--cold:#d9ebff}
+@media(prefers-color-scheme:dark){
+main[data-cache="warm"]{--active:#ffcd81;--warm:#42331f;--cold:#182839}
+main[data-cache="cold"]{--active:#92caff;--warm:#292721;--cold:#1d3b59}
+}
+.cacheControl,#cache{display:flex;align-items:center}
+.cacheControl{gap:8px;font-size:14px;color:var(--quiet)}
+#cache{border:1px solid var(--rule);border-radius:9px;padding:3px;background:var(--paper);gap:2px}
+#cache button{padding:6px 13px;font-weight:600;border:1px solid transparent;background:transparent;color:var(--quiet);border-radius:6px}
+#cache button:hover{background:var(--hover)}
+#cache button[aria-pressed=true]{background:var(--active);color:var(--paper);font-weight:750}
+.cacheLabel .hint,th.ranked{color:var(--active);font-weight:750}
+.pair.ranked{position:relative;font-weight:750}
+.pair.ranked:after{content:'';position:absolute;inset:2px 3px;border-radius:6px;border:1.5px solid color-mix(in srgb,var(--active) 65%,transparent);pointer-events:none}
+.pair.ranked small{font-weight:400}
+.pair.ranked b{font-weight:800}
+.name.ranked{outline:1px solid var(--active);outline-offset:3px;border-radius:3px}
 </style></head>
 <body><main>
 <header><strong>SYMPY &nbsp; / &nbsp; PR #95</strong><div class="flex"><a href="https://github.com/tilorc-bot/sympy/issues/99">Issue #99</a><a href="changed.html">Original 61-line report</a><button id="download">Export CSV</button></div></header>
@@ -36,7 +54,7 @@ label.inline{display:flex;align-items:center;gap:8px}.stats{display:block}.sumro
 <label class="big">Selection<select id="scope"><option>All checks · mixed APIs</option><option>Assertions only</option><option>Exception checks only</option><option>Pass on both</option><option>Original 61 changed lines</option><option>Exclude expected failures</option><option>Direct _ask_recursive · 2,239</option><option>Public ask · 86</option><option>Expected-failure tests</option></select></label>
 <button id="reset">Reset filters</button></div>
 <div class="stats" id="summary"></div>
-<div class="line"><nav id="views"></nav><div class="flex"><label class="inline">Sort by cache<select id="cache"><option>Warm</option><option>Cold</option></select></label><label class="inline">Rank by<select aria-label="Sort" id="order"></select></label></div></div>
+<div class="line"><nav id="views"></nav><div class="flex"><div class="cacheControl"><span id="cacheLabel">Sort by cache</span><div id="cache" role="group" aria-labelledby="cacheLabel"><button aria-pressed="true">Warm</button><button aria-pressed="false">Cold</button></div></div><label class="inline">Rank by<select aria-label="Sort" id="order"></select></label></div></div>
 <section class="panel" id="panel"><div class="pad">
 <div class="filters"><select aria-label="File" id="file"></select><select aria-label="Function" id="fn"></select><input class="big" id="search" placeholder="Search tests, lines or expressions" aria-label="Search"><select id="direction" aria-label="Direction"><option>All directions</option><option>Faster</option><option>Slower</option><option>Interval includes no change</option></select></div>
 <div class="line" style="margin-top:17px"><h2 id="title"></h2><span class="sub" id="legend"></span></div>
@@ -145,10 +163,13 @@ function python(r,preview=false){
  }
  return text+esc(src.slice(cursor,end))+(end<src.length?'…':'')
 }
+let selected=0
 function draw(){
  let d=$('direction').selectedIndex,sort=$('order').selectedIndex
  let score=o=>[Math.max(o.k,1/o.k),o.k,1/o.k,Math.abs(o.d),o.d,-o.d,o.x,o.y,-o.index][sort]
- let selected=$('cache').selectedIndex
+ const col=[6,6,6,5,5,5,2,3,0][sort]
+ document.querySelector('main').dataset.cache=selected?'cold':'warm'
+ Array.from($('cache').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)))
  let list=items.map(pair=>({...pair[selected],pair,g:pair[0].g})).filter(o=>[true,o.d>0,o.d<0,o.uncertain][d]).sort((a,b)=>score(b)-score(a))
  let max=Math.max(1,...list.flatMap(o=>o.pair.map(t=>Math.max(t.x,t.y)))),min=Math.min(max,...list.flatMap(o=>o.pair.map(t=>Math.min(t.x,t.y))))
  let base=Math.floor(Math.log10(min)),top=Math.max(base+1,Math.ceil(Math.log10(max)))
@@ -157,9 +178,10 @@ function draw(){
  const ticks=Array.from({length:top-base+1},(_,i)=>'<span style="left:'+100*i/(top-base)+'%;top:'+(top-base>5?(i%2?82:18):50)+'%">'+tick(base+i)+'</span>').join('')
  $('rows').style.setProperty('--tick',100/(top-base)+'%')
  $('title').textContent=views[view]+' · '+list.length.toLocaleString()
- $('desc').textContent=['Select a file to see its test functions.','Select a function to see each assertion.','Select a case for its source, timing samples and outcome. R means _ask_recursive.','Cases ranked by '+orders[sort].toLowerCase()+'. Expand for the original expression. R means _ask_recursive.'][view]+' '+list.filter(o=>o.uncertain).length+ ' '+(selected?'cold':'warm')+' intervals include no change. Direction and sort use '+(selected?'cold':'warm')+' times.'
+ $('desc').textContent=['Select a file to see its test functions.','Select a function to see each assertion.','Select a case for its source, timing samples and outcome. R means _ask_recursive.','Cases ranked by '+orders[sort].toLowerCase()+'. Expand for the original expression. R means _ask_recursive.'][view]+' '+list.filter(o=>o.uncertain).length+ ' '+(selected?'cold':'warm')+' intervals include no change. '+(sort===8?'Source order is independent of cache.':'Outlined values determine the ranking.')
  $('legend').innerHTML='<b class="master">● Master</b> &nbsp; <b class="pr">■ PR #95</b> &nbsp; Log time scale · 10× per step'
  $('thead').innerHTML='<tr><th>'+['Source file','Test function','Source expression','Source expression'][view]+'</th><th>Cache</th><th class="master">Master</th><th class="pr">PR #95</th><th class="plot"><div class="axis">'+ticks+'</div></th><th>Time saved<br>95% CI</th><th>Speedup<br>95% CI</th></tr>'
+ $('thead').querySelectorAll('th')[col].classList.add('ranked')
  window.current=list
  const batch=list.slice(page*size,(page+1)*size)
  $('rows').innerHTML=batch.map((o,j)=>{
@@ -167,13 +189,13 @@ function draw(){
   let name=view===0?r.file+'.py':view===1?r.test:'<code>'+python(r,true)+'</code>'
   let flags=(r.xfail?' · XFAIL':'')+(r.slow?' · slow':'')+(r.changed?' · original 61':'')
   let context=view<2?(view===1?r.file+' · ':unique(o.g.map(x=>x.test)).length+' tests · ')+o.g.length+' cases':r.file+':'+r.line+' · '+r.test+(r.mode==='default'?'':' · '+r.mode)+(r.iter>1?' · #'+r.iter:'')+flags
-  const pair=fn=>o.pair.map((v,k)=>'<div class="pair">'+fn(v,k)+'</div>').join('')
+  const pair=(column,fn)=>o.pair.map((v,k)=>'<div class="pair'+(k===selected&&column===col?' ranked':'')+'">'+fn(v,k)+'</div>').join('')
   const color=v=>v.uncertain?'muted':v.d>0?'better':'worse'
   const plot=v=>{
    const a=pos(v.x),b=pos(v.y)
    return '<div class="track '+color(v)+'"><i class="lo" style="left:'+Math.min(a,b)+'%;width:'+Math.abs(a-b)+'%"></i><i class="mark" style="left:'+a+'%"></i><i class="mark p" style="left:'+b+'%"></i></div>'
   }
-  return '<tr class="data" onclick="openRow(this,'+(j+page*size)+')"><td><button class="name">'+name+'</button><small>'+esc(context)+'</small></td><td class="cacheLabel">'+pair((v,k)=>'<span class="'+(k===selected?'hint':'')+'">'+(k?'Cold':'Warm')+'</span>')+'</td><td>'+pair(v=>fmt(v.x))+'</td><td>'+pair(v=>fmt(v.y))+'</td><td class="plot">'+pair(plot)+'</td><td>'+pair(v=>'<b class="'+color(v)+'">'+signed(v.d)+'</b><small>'+signed(v.lo)+' to '+signed(v.hi)+'</small>')+'</td><td>'+pair(v=>'<b class="'+color(v)+'">'+ratio(v.k)+'</b><small>'+ratio(v.low)+' – '+ratio(v.high)+'</small>')+'</td></tr>'
+  return '<tr class="data" onclick="openRow(this,'+(j+page*size)+')"><td><button class="name'+(col===0?' ranked':'')+'">'+name+'</button><small>'+esc(context)+'</small></td><td class="cacheLabel">'+pair(1,(v,k)=>'<span class="'+(k===selected?'hint':'')+'">'+(k?'Cold':'Warm')+'</span>')+'</td><td>'+pair(2,v=>fmt(v.x))+'</td><td>'+pair(3,v=>fmt(v.y))+'</td><td class="plot">'+pair(4,plot)+'</td><td>'+pair(5,v=>'<b class="'+color(v)+'">'+signed(v.d)+'</b><small>'+signed(v.lo)+' to '+signed(v.hi)+'</small>')+'</td><td>'+pair(6,v=>'<b class="'+color(v)+'">'+ratio(v.k)+'</b><small>'+ratio(v.low)+' – '+ratio(v.high)+'</small>')+'</td></tr>'
  }).join('')
  $('pages').innerHTML=list.length?'<button '+(page?'':'disabled')+' onclick="turn(-1)">Previous</button><span class="sub">'+(page*size+1)+'–'+(page*size+batch.length)+' of '+list.length+'</span><button '+((page+1)*size>=list.length?'disabled':'')+' onclick="turn(1)">Next</button>':'No matches. Try resetting filters.'
 }
@@ -210,11 +232,12 @@ async function start(){
  functions()
  $('file').onchange=()=>{functions();if(view===0&&$('file').value)go(1);else{page=0;render()}}
  $('fn').onchange=()=>{if(view<2&&$('fn').value)go(2);else{page=0;render()}}
- for(let id of ['order','direction','cache'])$(id).onchange=()=>{page=0;draw()}
+ Array.from($('cache').children).forEach((b,i)=>b.onclick=()=>{if(selected!==i){selected=i;page=0;draw()}})
+ for(let id of ['order','direction'])$(id).onchange=()=>{page=0;draw()}
  for(let id of ['host','scope'])$(id).onchange=()=>{if(id!=='scope')timings();page=0;render()}
  let timeout
  $('search').oninput=()=>{clearTimeout(timeout);timeout=setTimeout(()=>{page=0;render()},180)}
- $('reset').onclick=()=>{for(let s of document.querySelectorAll('select'))s.selectedIndex=0;$('search').value='';timings();go(0)}
+ $('reset').onclick=()=>{selected=0;for(let s of document.querySelectorAll('select'))s.selectedIndex=0;$('search').value='';timings();go(0)}
  $('download').onclick=download
  timings();go({'#changes':3,'#tests':1,'#assertions':2}[location.hash]||0)
 }
