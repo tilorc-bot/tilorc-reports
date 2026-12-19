@@ -39,10 +39,9 @@ main[data-cache="cold"]{--active:#92caff;--warm:#292721;--cold:#1d3b59}
 #cache button[aria-pressed=true]{background:var(--active);color:var(--paper);font-weight:750}
 .cacheLabel .hint,th.ranked{color:var(--active);font-weight:750}
 .pair.ranked{position:relative;font-weight:750}
-.pair.ranked:after{content:'';position:absolute;inset:2px 3px;border-radius:6px;border:1.5px solid color-mix(in srgb,var(--active) 65%,transparent);pointer-events:none}
 .pair.ranked small{font-weight:400}
 .pair.ranked b{font-weight:800}
-.name.ranked{outline:1px solid var(--active);outline-offset:3px;border-radius:3px}
+.name.ranked{font-weight:750}
 </style></head>
 <body><main>
 <header><strong>SYMPY &nbsp; / &nbsp; PR #95</strong><div class="flex"><a href="https://github.com/tilorc-bot/sympy/issues/99">Issue #99</a><a href="changed.html">Original 61-line report</a><button id="download">Export CSV</button></div></header>
@@ -178,7 +177,7 @@ function draw(){
  const ticks=Array.from({length:top-base+1},(_,i)=>'<span style="left:'+100*i/(top-base)+'%;top:'+(top-base>5?(i%2?82:18):50)+'%">'+tick(base+i)+'</span>').join('')
  $('rows').style.setProperty('--tick',100/(top-base)+'%')
  $('title').textContent=views[view]+' · '+list.length.toLocaleString()
- $('desc').textContent=['Select a file to see its test functions.','Select a function to see each assertion.','Select a case for its source, timing samples and outcome. R means _ask_recursive.','Cases ranked by '+orders[sort].toLowerCase()+'. Expand for the original expression. R means _ask_recursive.'][view]+' '+list.filter(o=>o.uncertain).length+ ' '+(selected?'cold':'warm')+' intervals include no change. '+(sort===8?'Source order is independent of cache.':'Outlined values determine the ranking.')
+ $('desc').textContent=['Select a file to see its test functions.','Select a function to see each assertion.','Select a case for its source, timing samples and outcome. R means _ask_recursive.','Cases ranked by '+orders[sort].toLowerCase()+'. Expand for the original expression. R means _ask_recursive.'][view]+' '+list.filter(o=>o.uncertain).length+ ' '+(selected?'cold':'warm')+' intervals include no change. '+(sort===8?'Source order is independent of cache.':'The highlighted column header shows the ranking metric.')
  $('legend').innerHTML='<b class="master">● Master</b> &nbsp; <b class="pr">■ PR #95</b> &nbsp; Log time scale · 10× per step'
  $('thead').innerHTML='<tr><th>'+['Source file','Test function','Source expression','Source expression'][view]+'</th><th>Cache</th><th class="master">Master</th><th class="pr">PR #95</th><th class="plot"><div class="axis">'+ticks+'</div></th><th>Time saved<br>95% CI</th><th>Speedup<br>95% CI</th></tr>'
  $('thead').querySelectorAll('th')[col].classList.add('ranked')
