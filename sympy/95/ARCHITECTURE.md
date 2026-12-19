@@ -5,32 +5,48 @@ evaluates a predicate directly. The public `ask` function still decides when
 to try SAT and linear real arithmetic.
 
 Paths are relative to [`sympy/assumptions/`](https://github.com/tilorc-bot/sympy/tree/be44981dd70bf5ee37ff76ece42fa7748b931d3a/sympy/assumptions).
-Blue marks existing files, green marks new files and amber marks code outside this directory.
+Each box shows the data available at that point. Each arrow names the
+transformation and the file that implements it. The examples in blue
+follow a single query through each diagram.
 
-## 1. How public ask chooses an answer
+## 1. From a question to an answer
 
-Follow the **None** branches down the tree. Both `True` and `False` end the
-query immediately. The second tree expands the **Direct evaluation** box.
+Take real symbols `x`, `y` and `z`. Does `x > z` follow from `x > y` and
+`y > z`? Here `P` is the normalized proposition and `A` contains the assumptions
+including the active context. As long as the answer is `None`, the next
+method gets the same question. The purple boxes mark the input and output
+of the transformation expanded in diagram 2.
 
 ```mermaid
+---
+config:
+  flowchart:
+    wrappingWidth: 290
+    rankSpacing: 50
+    nodeSpacing: 68
+  themeCSS: |
+    .file { background: #e5e7eb; color: #374151; font: 13px monospace; padding: 1px 4px; border-radius: 3px; white-space: nowrap; }
+    .example { color: #315992; font: 14px monospace; }
+---
 flowchart TD
-    A["ask.py · ask<br/>Normalize the query and assumptions"]
-    A --> C["cnf.py + ask_generated.py<br/>Encode relevant facts and known implications"]
-    C --> K{"Local clauses present<br/>and inconsistent?"}
-    K -->|Yes| X(["Raise ValueError"])
-    K -->|No| F["ask.py · _ask_single_fact<br/>Check direct implications"]
-    F -->|True or False| B(["Return answer"])
-    F -->|None| D["Direct evaluation · tree 2<br/>assume.py · _eval_ask<br/>Rules and handlers<br/>including _ask_recursive"]
-    D -->|True or False| E(["Return answer"])
-    D -->|None| S["satask.py · satask<br/>Propositional SAT via reasoning_engine.py"]
-    S -->|True or False| G(["Return answer"])
-    S -->|None| L["lra_satask.py · lra_satask<br/>SAT with linear real arithmetic"]
-    L -->|True or False| H(["Return answer"])
-    L -->|None or UnhandledInput| N(["Return None"])
-    classDef existing fill:#eef6ff,stroke:#4776ac,color:#173456
-    classDef focus fill:#e8e5ff,stroke:#6451ac,stroke-width:2px,color:#35276f
-    class A,C,F,S,L existing
-    class D focus
+    I(["Proposition, assumptions, context<br/><span class='example'>x &gt; z given x &gt; y and y &gt; z</span>"])
+    I -->|Normalize and combine<br/><span class='file'>ask.py</span>| P(["P, A and predicate arguments"])
+    P -->|Extract local facts and encode known implications<br/><span class='file'>cnf.py</span> <span class='file'>ask_generated.py</span>| C(["P, A and encoded clauses"])
+    C -->|Check relevant clauses when present<br/><span class='file'>ask.py</span>| K(["P, A and local facts<br/>No contradiction found"])
+    C -->|Detect a contradiction<br/><span class='file'>ask.py</span>| X(["ValueError"])
+    K -->|Apply single-fact implications<br/><span class='file'>ask.py · _ask_single_fact</span>| F(["P, A and a candidate answer<br/><span class='example'>None</span>"])
+    F -->|Keep a definite answer<br/><span class='file'>ask.py</span>| B(["True or False"])
+    F -->|If unknown, evaluate the predicate<br/>with rules and recursive handlers<br/><span class='file'>assume.py · _eval_ask</span>| D(["P, A and a direct answer<br/><span class='example'>None</span>"])
+    D -->|Keep a definite answer<br/><span class='file'>ask.py</span>| E(["True or False"])
+    D -->|If unknown, test propositional entailment<br/><span class='file'>satask.py · satask</span>| S(["P, A and a SAT answer<br/><span class='example'>None</span>"])
+    S -->|Keep a definite answer<br/><span class='file'>ask.py</span>| G(["True or False"])
+    S -->|If unknown, test linear real arithmetic<br/><span class='file'>lra_satask.py · lra_satask</span>| L(["True, False or None<br/><span class='example'>True by transitivity</span>"])
+    classDef focus fill:#f1efff,stroke:#7562bd,color:#382f63
+    classDef result fill:#e4f6ef,stroke:#288264,color:#114d39
+    classDef error fill:#fff0e5,stroke:#b5612c,color:#733814
+    class F,D focus
+    class B,E,G,L result
+    class X error
 ```
 
 [The public fallback order](https://github.com/tilorc-bot/sympy/blob/be44981dd70bf5ee37ff76ece42fa7748b931d3a/sympy/assumptions/ask.py#L512-L556)
@@ -56,43 +72,46 @@ The table records the outermost `ask` call on both revisions. Let
 
 ## 2. Inside direct evaluation on the PR
 
-The usual public entry point is `AppliedPredicate._eval_ask`. A handler
-can ask a smaller question through `_ask_recursive`. These two entry points
-share the rule engine. Only the public caller has the fallback chain in tree 1.
+The second example asks whether `x*y` is finite given finite `x` and `y`.
+The goal is a predicate applied to an expression. The prover represents
+that predicate with a bit and keeps a record of facts for each expression.
 
 ```mermaid
+---
+config:
+  flowchart:
+    wrappingWidth: 290
+    rankSpacing: 50
+    nodeSpacing: 68
+  themeCSS: |
+    .file { background: #e5e7eb; color: #374151; font: 13px monospace; padding: 1px 4px; border-radius: 3px; white-space: nowrap; }
+    .example { color: #315992; font: 14px monospace; }
+---
 flowchart TD
-    D["Direct evaluation · tree 1<br/>assume.py · _eval_ask"]
-    D --> P["assume.py · Predicate.eval"]
-    P --> S["rules/search.py · Query.decide<br/>Evaluate a predicate on its arguments"]
-    R["ask.py · _ask_recursive<br/>A handler asks a subquestion"]
-    R --> Q["rules/search.py · Query.prove<br/>Evaluate a proposition"]
-    Q -->|Applied predicate| S
-    S --> F["rules/reading.py<br/>Read initial expression facts"]
-    F --> J["rules/dispatch.py · steps_for<br/>Select steps for the expression class"]
-    J --> A{"rules/search.py · Prover.ask<br/>Already decided by facts<br/>or implications?"}
-    A -->|Yes| B(["Return True or False"])
-    A -->|No| T["rules/search.py · Prover._try<br/>Try applicable steps in order"]
-    T -->|Rule| U["rules/search.py<br/>Check premises or count arguments"]
-    T -->|Handler| V["handlers/*.py<br/>Run a registered handler"]
-    T -->|Property| W["Outside · sympy/core/<br/>Read an is_* property"]
-    V -.->|May ask a subquestion| R
-    classDef existing fill:#eef6ff,stroke:#4776ac,color:#173456
-    classDef added fill:#e1f6ee,stroke:#248468,color:#104d3c
-    classDef outside fill:#fff3dc,stroke:#b57821,color:#70440c
-    classDef focus fill:#e8e5ff,stroke:#6451ac,stroke-width:2px,color:#35276f
-    class P,R,V existing
-    class S,Q,F,J,A,T,U added
-    class W outside
-    class D focus
+    F(["P, A and no answer yet<br/><span class='example'>finite(x*y) given finite x and y</span>"])
+    F -->|Evaluate the applied predicate<br/><span class='file'>assume.py · Predicate.eval</span>| G(["Predicate, arguments and query context<br/><span class='example'>finite, (x*y,), A</span>"])
+    G -->|Select the number or matrix prover<br/><span class='file'>rules/search.py · Query.decide</span>| B(["Target bit and expression<br/><span class='example'>finite bit, x*y</span>"])
+    B -->|Read or reuse facts and select steps<br/><span class='file'>rules/reading.py</span> <span class='file'>rules/dispatch.py</span>| C(["Target bit, known facts and ordered steps<br/><span class='example'>Mul with factors x and y</span>"])
+    C -->|Look up facts and implications<br/><span class='file'>rules/search.py · Prover.ask</span>| K(["Known answer<br/>True or False"])
+    C -->|Mark an unresolved goal as tried<br/><span class='file'>rules/search.py · Prover.ask</span>| T(["Open goal and remaining steps"])
+    T -->|Check a rule or count arguments<br/><span class='file'>rules/search.py · _try</span>| U(["Updated facts<br/><span class='example'>2 finite factors → finite product</span>"])
+    T -->|Apply a handler<br/><span class='file'>handlers/*.py</span>| H(["Handler result<br/>True, False or None"])
+    H -->|Learn a definite value<br/><span class='file'>rules/search.py</span>| U
+    T -.->|Form a subquestion<br/><span class='file'>handlers/*.py</span>| R(["Subproposition and assumptions"])
+    R -.->|Prove an applied subgoal<br/><span class='file'>ask.py · _ask_recursive</span><br/><span class='file'>rules/search.py · Query.prove</span>| G
+    U -->|Read the target bit after each step<br/><span class='file'>rules/search.py · _try</span>| D(["P, A and a direct answer<br/><span class='example'>True</span>"])
+    classDef focus fill:#f1efff,stroke:#7562bd,color:#382f63
+    class F,D focus
 ```
 
-The arrows show evaluation steps for number and matrix predicates. A
-predicate can override `eval`. For each expression, the prover merges those facts with the query assumptions
-and remembers attempted predicates to avoid circular searches. A successful
-step supplies an answer. If the steps run out, the caller receives `None`.
+This diagram follows the usual number and matrix predicate path. A predicate
+can override `eval`. For some classes, a step can also read an `is_*`
+property from `sympy/core/`, outside this package. A known answer returns
+immediately. Otherwise the prover tries steps in order until the goal is decided.
+If no step settles the goal, or an unresolved goal has already been tried,
+the answer is `None`. Only public `ask` has the solver fallbacks in diagram 1.
 
-The dashed arrow is recursion. When assumptions match, the
+The dashed arrows show recursion. When assumptions match, the
 [active query](https://github.com/tilorc-bot/sympy/blob/be44981dd70bf5ee37ff76ece42fa7748b931d3a/sympy/assumptions/rules/search.py#L340-L367)
 is reused. For example, [`handlers/calculus.py`](https://github.com/tilorc-bot/sympy/blob/be44981dd70bf5ee37ff76ece42fa7748b931d3a/sympy/assumptions/handlers/calculus.py#L22-L42)
 can ask whether individual terms of a sum are finite. A subquestion that
